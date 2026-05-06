@@ -1,4 +1,4 @@
-package pl.lingrochat.core.service;
+package pl.lingrochat.api.service;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -9,9 +9,9 @@ import pl.lingrochat.core.entity.Organization;
 import pl.lingrochat.core.entity.User;
 import pl.lingrochat.core.entity.enums.AnnouncementPriority;
 import pl.lingrochat.core.exception.ResourceNotFoundException;
+import pl.lingrochat.core.port.OrganizationRepository;
+import pl.lingrochat.core.port.UserRepository;
 import pl.lingrochat.infra.jpa.repository.AnnouncementRepository;
-import pl.lingrochat.infra.jpa.repository.OrganizationRepository;
-import pl.lingrochat.infra.jpa.repository.UserRepository;
 
 import java.time.LocalDateTime;
 import java.util.List;

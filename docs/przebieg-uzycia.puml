@@ -1,0 +1,173 @@
+@startuml
+title LingroChat — Typowy Przebieg Użycia Aplikacji
+
+skinparam actorStyle awesome
+skinparam packageStyle rectangle
+
+' === AKTORZY ===
+actor "Admin" as admin #LightBlue
+actor "Agent" as agent #LightGreen
+actor "Klient\n(Gość)" as klient #Orange
+
+' === SYSTEM ===
+participant "Landing\nPage" as landing #WhiteSmoke
+participant "Dashboard" as dashboard #WhiteSmoke
+participant "Backend\n(API)" as backend #LightGray
+participant "Widget\nChat" as widget #WhiteSmoke
+database "PostgreSQL" as db #LightYellow
+database "Redis" as redis #Pink
+
+' === FAZA 1: SETUP (ADMIN) ===
+== 1. Rejestracja i Konfiguracja (Admin) ==
+
+admin -> landing : Wejście na stronę
+landing -> admin : Wyświetlenie formularza rejestracji
+admin -> landing : Rejestracja organizacji
+landing -> backend : POST /api/auth/register
+backend -> db : Zapis organizacji + użytkownika
+backend -> landing : Sukces + JWT token
+landing -> admin : Przekierowanie do Dashboard
+
+admin -> dashboard : Logowanie
+dashboard -> backend : POST /api/auth/login
+backend -> admin : JWT token
+
+admin -> dashboard : Konfiguracja organizacji
+note right of admin
+  • Nazwa firmy
+  • Kolor widgetu
+  • Wiadomość powitalna
+end note
+dashboard -> backend : PUT /api/organizations/{id}
+backend -> db : Aktualizacja ustawień
+
+' === FAZA 2: API KEY ===
+== 2. Generowanie API Key ==
+
+admin -> dashboard : Ustawienia → Klucze API
+admin -> dashboard : Utwórz nowy klucz
+dashboard -> backend : POST /api/api-keys
+backend -> db : Zapis klucza
+backend -> dashboard : Klucz API (lc_xxx...)
+dashboard -> admin : Wyświetlenie klucza do skopiowania
+
+note over admin
+  Admin kopiuje snippet JS:
+  <script>
+    LingroChat.init({
+      apiKey: 'lc_xxx...',
+      serverUrl: 'https://api.example.com'
+    });
+  </script>
+end note
+
+' === FAZA 3: DODANIE AGENTÓW ===
+== 3. Zarządzanie Zespołem ==
+
+admin -> dashboard : Zespół → Dodaj agenta
+dashboard -> backend : POST /api/users
+backend -> db : Zapis nowego agenta
+backend --> agent : (E-mail z zaproszeniem)
+
+' === FAZA 4: AGENT LOGUJE SIĘ ===
+== 4. Agent rozpoczyna pracę ==
+
+agent -> dashboard : Logowanie
+dashboard -> backend : POST /api/auth/login
+backend -> agent : JWT token
+
+agent -> dashboard : Ustawienie statusu ONLINE
+dashboard -> backend : PUT /api/users/me/status
+backend -> redis : Zapisz status agenta
+backend -> db : Aktualizacja last_seen_at
+
+note right of agent
+  Agent widzi:
+  • Kolejkę oczekujących czatów
+  • Liczbę aktywnych rozmów
+  • Powiadomienia
+end note
+
+' === FAZA 5: KLIENT OTWIERA WIDGET ===
+== 5. Klient inicjuje rozmowę ==
+
+klient -> widget : Kliknięcie ikonki czatu
+widget -> backend : POST /api/widget/init\n(X-API-Key: lc_xxx...)
+backend -> db : Walidacja API Key
+backend -> db : Utworzenie Customer (sesja)
+backend -> redis : Zapisz sesję klienta
+backend -> widget : customerSessionId + config
+
+widget -> klient : Wyświetlenie wiadomości powitalnej
+
+klient -> widget : Wpisanie pytania
+widget -> backend : POST /api/widget/chat/start
+backend -> db : Utworzenie ChatSession (status: PENDING)
+backend -> redis : Publish: new_chat event
+
+' === FAZA 6: POWIADOMIENIE AGENTA ===
+== 6. Agent otrzymuje powiadomienie ==
+
+redis -> dashboard : WebSocket: nowy czat w kolejce
+dashboard -> agent : 🔔 Powiadomienie dźwiękowe/wizualne
+
+agent -> dashboard : Kliknięcie "Przyjmij"
+dashboard -> backend : POST /api/chats/{id}/assign
+backend -> db : Przypisanie agenta, status: ACTIVE
+backend -> redis : Publish: chat_assigned
+
+redis -> widget : WebSocket: agent dołączył
+widget -> klient : "Agent dołączył do rozmowy"
+
+' === FAZA 7: WYMIANA WIADOMOŚCI ===
+== 7. Prowadzenie rozmowy ==
+
+loop Wymiana wiadomości
+    klient -> widget : Wpisanie wiadomości
+    widget -> backend : POST /api/widget/chat/{id}/messages
+    backend -> db : Zapis wiadomości
+    backend -> redis : Publish: new_message
+    redis -> dashboard : WebSocket: nowa wiadomość
+    dashboard -> agent : Wyświetlenie wiadomości
+
+    agent -> dashboard : Wpisanie odpowiedzi
+    dashboard -> backend : POST /api/chats/{id}/messages
+    backend -> db : Zapis wiadomości
+    backend -> redis : Publish: new_message
+    redis -> widget : WebSocket: nowa wiadomość
+    widget -> klient : Wyświetlenie odpowiedzi
+end
+
+' === FAZA 8: ZAKOŃCZENIE ROZMOWY ===
+== 8. Zakończenie rozmowy ==
+
+agent -> dashboard : Kliknięcie "Zakończ rozmowę"
+dashboard -> backend : POST /api/chats/{id}/close
+backend -> db : Status: CLOSED, ended_at: now()
+backend -> redis : Publish: chat_closed
+
+redis -> widget : WebSocket: rozmowa zakończona
+widget -> klient : Wyświetlenie popup oceny
+
+klient -> widget : Wybór oceny (1-5 ⭐)
+widget -> backend : POST /api/widget/chat/{id}/rate
+backend -> db : Zapis oceny (ratings)
+widget -> klient : "Dziękujemy za opinię!"
+
+' === FAZA 9: ANALITYKA ===
+== 9. Analiza statystyk (Admin) ==
+
+admin -> dashboard : Statystyki
+dashboard -> backend : GET /api/analytics/stats
+backend -> db : Agregacja danych
+backend -> dashboard : Statystyki JSON
+
+note right of admin
+  Admin widzi:
+  • Liczba rozmów
+  • Średni czas odpowiedzi
+  • Średnia ocena
+  • Wykresy trendów
+end note
+
+@enduml

@@ -4,7 +4,19 @@ target/
 !**/src/test/**/target/
 .kotlin
 
+### Dependencies ###
+node_modules/
+**/node_modules/
+
+### Local environment / generated local files ###
+.env
+.env.*
+!.env.example
+backup_db.sql
+nul
+
 ### IntelliJ IDEA ###
+.idea/
 .idea/modules.xml
 .idea/jarRepositories.xml
 .idea/compiler.xml

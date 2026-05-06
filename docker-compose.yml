@@ -1,0 +1,136 @@
+services:
+  # ============================================
+  # Baza danych PostgreSQL
+  # ============================================
+  postgres:
+    image: postgres:15-alpine
+    container_name: lingrochat-postgres
+    environment:
+      POSTGRES_DB: lingro_chat
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      PGDATA: /var/lib/postgresql/data/pgdata
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d lingro_chat"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    restart: unless-stopped
+
+  # ============================================
+  # Redis - Cache i Pub/Sub
+  # ============================================
+  redis:
+    image: redis:7-alpine
+    container_name: lingrochat-redis
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data:/data
+    command: redis-server --appendonly yes --maxmemory 256mb --maxmemory-policy allkeys-lru
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    restart: unless-stopped
+
+  # ============================================
+  # pgAdmin - GUI dla PostgreSQL (opcjonalne)
+  # ============================================
+  pgadmin:
+    image: dpage/pgadmin4:latest
+    container_name: lingrochat-pgadmin
+    environment:
+      PGADMIN_DEFAULT_EMAIL: admin@lingrochat.pl
+      PGADMIN_DEFAULT_PASSWORD: admin123
+      PGADMIN_CONFIG_SERVER_MODE: "False"
+    ports:
+      - "5050:80"
+    volumes:
+      - pgadmin_data:/var/lib/pgadmin
+    depends_on:
+      postgres:
+        condition: service_healthy
+    profiles:
+      - tools
+    restart: unless-stopped
+
+  # ============================================
+  # Redis Commander - GUI dla Redis (opcjonalne)
+  # ============================================
+  redis-commander:
+    image: rediscommander/redis-commander:latest
+    container_name: lingrochat-redis-commander
+    environment:
+      - REDIS_HOSTS=local:redis:6379
+    ports:
+      - "8085:8081"
+    depends_on:
+      redis:
+        condition: service_healthy
+    profiles:
+      - tools
+    restart: unless-stopped
+
+volumes:
+  postgres_data:
+    name: lingrochat_postgres_data
+  redis_data:
+    name: lingrochat_redis_data
+  pgadmin_data:
+    name: lingrochat_pgadmin_data
+
+# ============================================
+# INSTRUKCJA UŻYCIA
+# ============================================
+#
+# Uruchomienie infrastruktury (PostgreSQL + Redis):
+#   docker-compose up -d
+#
+# Z narzędziami GUI (pgAdmin + Redis Commander):
+#   docker-compose --profile tools up -d
+#
+# Sprawdzenie statusu:
+#   docker-compose ps
+#
+# Logi:
+#   docker-compose logs -f
+#
+# Zatrzymanie:
+#   docker-compose down
+#
+# Zatrzymanie i usunięcie danych:
+#   docker-compose down -v
+#
+# ============================================
+# DOSTĘP DO USŁUG
+# ============================================
+#
+# PostgreSQL:      localhost:5432
+# Redis:           localhost:6379
+# pgAdmin:         http://localhost:5050 (admin@lingrochat.pl / admin123)
+# Redis Commander: http://localhost:8085
+#
+# ============================================
+# PO URUCHOMIENIU DOCKER-COMPOSE:
+# ============================================
+#
+# 1. Backend (w osobnym terminalu):
+#    mvn spring-boot:run
+#
+# 2. Frontend Landing (w osobnym terminalu):
+#    cd frontend/landing && npm run dev
+#
+# 3. Frontend Dashboard (w osobnym terminalu):
+#    cd frontend/dashboard && npm run dev
+#
+# 4. Frontend Widget (w osobnym terminalu):
+#    cd frontend/widget && npm run dev
+#
+# ============================================
+

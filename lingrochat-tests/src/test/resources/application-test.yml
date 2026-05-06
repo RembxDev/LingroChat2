@@ -1,0 +1,45 @@
+spring:
+  application:
+    name: LingroChat-Tests
+
+  jpa:
+    hibernate:
+      ddl-auto: create-drop
+    show-sql: false
+    properties:
+      hibernate:
+        dialect: org.hibernate.dialect.PostgreSQLDialect
+        format_sql: false
+    open-in-view: false
+
+  data:
+    redis:
+      timeout: 60000ms
+      lettuce:
+        pool:
+          max-active: 8
+          max-idle: 4
+          min-idle: 1
+
+  jackson:
+    serialization:
+      INDENT_OUTPUT: false
+    default-property-inclusion: non_null
+
+server:
+  port: 0
+
+jwt:
+  secret: test-secret-key-for-jwt-token-generation-minimum-256-bits-required-xxxxx
+  expiration: 3600000
+
+cors:
+  # Origin używany w testach REST/WebSocket (musi pasować do nagłówka Origin klienta).
+  allowed-origins: http://localhost,http://localhost:5173,http://test.local
+
+logging:
+  level:
+    pl.lingrochat: INFO
+    org.springframework: WARN
+    org.hibernate.SQL: WARN
+

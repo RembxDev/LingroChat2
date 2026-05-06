@@ -1,4 +1,4 @@
-package pl.lingrochat.core.service;
+package pl.lingrochat.api.service;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -7,8 +7,8 @@ import org.springframework.transaction.annotation.Transactional;
 import pl.lingrochat.core.entity.Note;
 import pl.lingrochat.core.entity.User;
 import pl.lingrochat.core.exception.ResourceNotFoundException;
+import pl.lingrochat.core.port.UserRepository;
 import pl.lingrochat.infra.jpa.repository.NoteRepository;
-import pl.lingrochat.infra.jpa.repository.UserRepository;
 
 import java.util.List;
 

@@ -1,0 +1,27 @@
+{
+  "name": "lingrochat",
+  "version": "1.0.0",
+  "description": "Aplikacja do komunikacji na żywo (Live Chat) dla platform E-commerce.",
+  "main": "index.js",
+  "directories": {
+    "doc": "docs"
+  },
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/RembxDev/LingroChat.git"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs",
+  "bugs": {
+    "url": "https://github.com/RembxDev/LingroChat/issues"
+  },
+  "homepage": "https://github.com/RembxDev/LingroChat#readme",
+  "devDependencies": {
+    "@types/k6": "^1.7.0"
+  }
+}

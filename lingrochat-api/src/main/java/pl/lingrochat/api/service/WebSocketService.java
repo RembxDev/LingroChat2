@@ -1,9 +1,11 @@
-package pl.lingrochat.api.websocket;
+package pl.lingrochat.api.service;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.messaging.simp.SimpMessagingTemplate;
 import org.springframework.stereotype.Service;
+import pl.lingrochat.api.websocket.ChatMessageDTO;
+import pl.lingrochat.api.websocket.ChatNotificationDTO;
 import pl.lingrochat.core.entity.ChatSession;
 import pl.lingrochat.core.entity.enums.MessageType;
 import pl.lingrochat.core.port.ChatEventPublisher;
